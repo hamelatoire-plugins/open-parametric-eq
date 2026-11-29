@@ -1,0 +1,133 @@
+# Open Parametric EQ
+
+An eight-band parametric EQ plugin in the style of a stock DAW EQ, in VST3 and CLAP formats
+(plus Audio Unit on macOS), written in Rust with
+[nice-plug](https://codeberg.org/RustAudio/nice-plug) and egui.
+
+<img src="docs/screenshots/plugin-eq.png" alt="The EQ with a low cut, shelves, a broad boost and a narrow cut, over the live spectrum before and after it" width="780">
+
+- **Eight bands**, each with its own on/off, type, frequency (20 Hz to 20 kHz), gain (±24 dB)
+  and Q (0.1 to 18).
+- **Types:** bell, low and high shelf, low and high cut at **6, 12, 24 or 48 dB/oct**, notch
+  and band-pass. The steep cuts are Butterworth, and Q adds resonance at the corner.
+- **Stereo placement per band:** both channels, mid, side, left or right, so one instance can
+  work on the mid and the side separately.
+- **Interactive curve:** drag a band's handle to set its frequency and gain, scroll over it
+  (or anywhere, with a band selected) to change its Q, double-click it to switch it on or off,
+  and double-click an empty spot to add a bell there. The selected band's own curve is filled
+  in, and hovering a handle shows its settings.
+- **Live analyzer** behind the curve: the spectrum after the EQ, and before it in grey, or off.
+- A graph range of ±6, ±12 or ±24 dB, an **output gain** of ±24 dB and an output peak readout.
+- Every change glides: automation, dragging and switching bands on and off don't zipper or click.
+- No latency. Drag the corner to resize the window. Drag a value field up or right to raise it,
+  hold Shift for fine steps, and double-click to reset it.
+
+## How it works
+
+`src/filter.rs` builds each band from up to four trapezoidal (TPT) state-variable filter
+sections, whose outputs mix into each shape. Their response is the bilinear transform of the
+analog prototypes, the same as RBJ's Audio EQ Cookbook biquads, but they stay stable and quiet
+while their coefficients change ([ADR 0003](docs/adr/0003-tpt-state-variable-filters.md)).
+`src/eq.rs` runs the eight bands in series on the chosen part of the stereo signal, and glides
+every coefficient toward its new value on every sample. `src/editor.rs` draws the curve from the
+filters' exact response, over the analyzer taken from
+[Open Spectrum Analyzer](https://github.com/hamelatoire-plugins/open-spectrum-analyzer)
+(`src/spectrum.rs` and `src/display.rs`), which only measures while the window is open.
+
+Decisions behind the design, and the alternatives that were turned down, are recorded in
+[`docs/adr/`](docs/adr). Check there before changing how something works. An ADR marked
+`proposed` isn't built on `main` yet.
+
+## Building
+
+```sh
+cargo xtask bundle parametric_eq --release
+```
+
+This writes `target/bundled/ParametricEQ.vst3` and `ParametricEQ.clap`. On Windows, copy them to
+`C:\Program Files\Common Files\VST3` and `C:\Program Files\Common Files\CLAP`, or use the
+installer below.
+
+Every push to `main` and every pull request is built for Windows, Linux and macOS (universal:
+Apple Silicon and Intel) by `.github/workflows/build.yml`. The bundles are attached to each run
+as artifacts. A pull request that only changes the website or documentation (`site/`, `docs/`,
+`.claude/`, `.github/workflows/pages.yml` or any `.md` file) skips the build steps, so its
+required checks pass at once.
+
+The macOS build also has `ParametricEQ.component`, an Audio Unit for Logic, GarageBand and
+other hosts that only load Audio Units. It's the CLAP wrapped with
+[clap-wrapper](https://github.com/free-audio/clap-wrapper), with the CLAP inside it, so it works
+on its own. To build it on a Mac, run `./au/build.sh` after
+`cargo xtask bundle-universal parametric_eq --release`. CI checks it with Apple's `auval`.
+
+The macOS builds aren't signed, so macOS blocks them at first. After copying them to
+`~/Library/Audio/Plug-Ins/VST3`, `~/Library/Audio/Plug-Ins/CLAP` and
+`~/Library/Audio/Plug-Ins/Components`, clear the quarantine flag with
+`xattr -dr com.apple.quarantine` on each bundle.
+
+There's also a standalone app:
+
+```sh
+cargo run --release --bin parametric-eq-standalone -- --input-device ""
+```
+
+An empty `--input-device` lists the available inputs. Pass one of the names to run it through
+the EQ. If WASAPI complains about the buffer size, pass `--sample-rate` and `--period-size` to
+match the interface, such as `--sample-rate 44100 --period-size 1024`.
+
+### Installing on Windows with the wizard
+
+Download `open-parametric-eq-<version>-windows-setup.exe` from the
+[latest release](https://github.com/hamelatoire-plugins/open-parametric-eq/releases/latest) and run
+it. It asks for administrator rights, then has a checkbox for each format: VST3 goes to
+`C:\Program Files\Common Files\VST3` and CLAP to `C:\Program Files\Common Files\CLAP`. Run it
+again to update. The installer isn't signed, so SmartScreen may warn about it. Choose
+"More info", then "Run anyway".
+
+To build the installer yourself, install [Inno Setup](https://jrsoftware.org/isinfo.php) 6,
+bundle the plugin, then run `installer/windows/build.ps1`:
+
+```powershell
+cargo xtask bundle parametric_eq --release
+./installer/windows/build.ps1
+```
+
+It writes the installer to `target/installer/`.
+
+## Tests
+
+```sh
+cargo test --lib
+```
+
+For every filter type, at a spread of frequencies, gains and Qs, the tests check the designed
+response against the analytic magnitude of the analog prototype at the bilinear-warped frequency
+(within 0.01 dB), and the response measured from audio run through the filters against the same
+formula (within 0.02 dB). They also check the landmarks (a shelf is at half its gain at its
+frequency, a Butterworth cut is 3 dB down and falls 6 dB/oct per order), that bands add up in
+series, that each stereo placement shapes only its part of the signal, that a sudden jump in a
+band's settings glides instead of clicking, and that disabled bands pass audio bit for bit.
+
+## Releases
+
+To publish a [release](https://github.com/hamelatoire-plugins/open-parametric-eq/releases), add a
+label to the pull request before merging it:
+
+| Label           | Example         |
+| --------------- | --------------- |
+| `release:patch` | 0.1.4 → 0.1.5   |
+| `release:minor` | 0.1.4 → 0.2.0   |
+| `release:major` | 0.1.4 → 1.0.0   |
+
+A merge without one of these labels publishes nothing. The release has the VST3 and CLAP
+bundles for Windows, Linux and macOS attached, the Audio Unit in the macOS zip, and the Windows
+installer. To publish a specific version, push a tag such as `v0.2.0`. See
+[ADR 0008](docs/adr/0008-release-label-on-the-pull-request.md).
+
+After a release, run `/update-website` in Claude Code. The skill in
+`.claude/skills/update-website/` compares the site in `site/` with what the release contains,
+then opens a pull request for whatever is out of date.
+
+## Licence
+
+GPL-3.0-or-later; see `COPYING`.

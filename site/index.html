@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Parametric EQ: a free eight-band EQ plugin</title>
+  <meta name="description" content="A free, open-source eight-band parametric EQ in VST3 and CLAP formats for Windows, macOS and Linux, and as an Audio Unit on macOS.">
+  <meta property="og:title" content="Open Parametric EQ">
+  <meta property="og:description" content="A free, open-source eight-band parametric EQ in VST3 and CLAP formats for Windows, macOS and Linux, and as an Audio Unit on macOS.">
+  <meta property="og:image" content="screenshots/plugin-eq.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="wrap top">
+    <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"></span>Open Parametric EQ</a>
+    <nav>
+      <a class="hub" href="https://hamelatoire-plugins.github.io/">&larr; All plugins</a>
+      <a href="#features">Features</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/hamelatoire-plugins/open-parametric-eq">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <h1>Open Parametric EQ</h1>
+        <p class="lede">A free eight-band parametric EQ that runs as a plugin in your DAW, in the
+          style of a stock DAW EQ. Drag the bands on the curve over a live spectrum of what goes
+          in and what comes out, and shape the mid, the side or either channel on its own.</p>
+        <ul class="tags">
+          <li>VST3</li>
+          <li>CLAP</li>
+          <li>Audio Unit</li>
+          <li>Windows</li>
+          <li>macOS</li>
+          <li>Linux</li>
+          <li>Free and open source (GPL)</li>
+        </ul>
+        <div class="actions">
+          <a class="button primary" href="#download">Download</a>
+          <a class="button" href="https://github.com/hamelatoire-plugins/open-parametric-eq">Source on GitHub</a>
+        </div>
+      </div>
+      <figure class="shot">
+        <img src="screenshots/plugin-eq.png" width="1560" height="930"
+             alt="The EQ with a low cut, shelves, a broad boost and a narrow cut, over the live spectrum before and after it">
+        <figcaption>Eight bands over the spectrum before (grey) and after (blue) the EQ</figcaption>
+      </figure>
+    </div>
+
+    <section id="features">
+      <div class="wrap">
+        <h2>What it does</h2>
+        <p class="sub">Shapes the tone of a track or a mix, with nothing added.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>Eight bands</h3>
+            <p>Each with its own on/off, type, frequency from 20&nbsp;Hz to 20&nbsp;kHz, gain of &plusmn;24&nbsp;dB and Q from 0.1 to 18.</p>
+          </div>
+          <div class="card">
+            <h3>Every filter type</h3>
+            <p>Bell, low and high shelf, notch, band-pass, and low and high cuts at 6, 12, 24 or 48&nbsp;dB per octave.</p>
+          </div>
+          <div class="card">
+            <h3>Drag the curve</h3>
+            <p>Drag a band to set its frequency and gain, scroll to change its Q, double-click to switch it on or off or to add a band.</p>
+          </div>
+          <div class="card">
+            <h3>Mid, side, left, right</h3>
+            <p>Each band can shape both channels, the mid, the side, or just the left or right.</p>
+          </div>
+          <div class="card">
+            <h3>Live analyzer</h3>
+            <p>The spectrum after the EQ, with the one before it in grey behind, so you see what each move does.</p>
+          </div>
+          <div class="card">
+            <h3>No zipper noise</h3>
+            <p>Filter coefficients glide every sample, so automation and dragging sweep smoothly instead of clicking.</p>
+          </div>
+          <div class="card">
+            <h3>Output and range</h3>
+            <p>&plusmn;24&nbsp;dB of output gain with a peak readout, and a graph range of &plusmn;6, 12 or 24&nbsp;dB.</p>
+          </div>
+          <div class="card">
+            <h3>Free, for good</h3>
+            <p>Licensed GPL-3.0-or-later. Read it, build it, change it.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="formats">
+      <div class="wrap">
+        <h2>Formats</h2>
+        <p class="sub">All three formats run the same EQ.</p>
+        <div class="grid">
+          <div class="card">
+            <h3>VST3</h3>
+            <p>For most DAWs: Ableton Live, Cubase, Studio One, Reaper, FL Studio, Bitwig and more.</p>
+          </div>
+          <div class="card">
+            <h3>CLAP</h3>
+            <p>For DAWs with CLAP support, such as Bitwig, Reaper and Studio One.</p>
+          </div>
+          <div class="card">
+            <h3>Audio Unit</h3>
+            <p>For Logic Pro and GarageBand on macOS, which only load Audio Units.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="download">
+      <div class="wrap">
+        <h2>Download</h2>
+        <p class="sub">Every download comes from the
+          <a href="https://github.com/hamelatoire-plugins/open-parametric-eq/releases/latest">latest release on GitHub</a>.</p>
+
+        <!--
+          Each link with data-asset points at releases/latest/download/<asset>, so it works with
+          no script. download.js checks the latest release: if there isn't one, the links fall
+          back to the releases page; if there is, links to files it doesn't have are hidden, and
+          links with data-asset-pattern (file names that carry the version) are filled in.
+          A link with data-fallback stays, pointing at the latest release page, when the file
+          isn't found.
+        -->
+        <div class="grid">
+          <div class="card platform">
+            <h3>Windows <small>64-bit</small></h3>
+            <ul class="files">
+              <li>
+                <a data-asset-pattern="-windows-setup\.exe$" data-fallback
+                   href="https://github.com/hamelatoire-plugins/open-parametric-eq/releases/latest">
+                  <strong>Installer</strong><span>Installs the VST3 and CLAP plugins</span></a>
+              </li>
+              <li>
+                <a data-asset="open-parametric-eq-plugins-windows.zip"
+                   href="https://github.com/hamelatoire-plugins/open-parametric-eq/releases/latest/download/open-parametric-eq-plugins-windows.zip">
+                  <strong>VST3 and CLAP</strong><span>open-parametric-eq-plugins-windows.zip</span></a>
+              </li>
+            </ul>
+          </div>
+          <div class="card platform">
+            <h3>macOS <small>Apple Silicon and Intel</small></h3>
+            <ul class="files">
+              <li>
+                <a data-asset="open-parametric-eq-plugins-macos-universal.zip"
+                   href="https://github.com/hamelatoire-plugins/open-parametric-eq/releases/latest/download/open-parametric-eq-plugins-macos-universal.zip">
+                  <strong>VST3, CLAP and Audio Unit</strong><span>open-parametric-eq-plugins-macos-universal.zip</span></a>
+              </li>
+            </ul>
+          </div>
+          <div class="card platform">
+            <h3>Linux <small>x86-64</small></h3>
+            <ul class="files">
+              <li>
+                <a data-asset="open-parametric-eq-plugins-linux.zip"
+                   href="https://github.com/hamelatoire-plugins/open-parametric-eq/releases/latest/download/open-parametric-eq-plugins-linux.zip">
+                  <strong>VST3 and CLAP</strong><span>open-parametric-eq-plugins-linux.zip</span></a>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <p class="release-note" id="release-note">Can't find your file? See
+          <a href="https://github.com/hamelatoire-plugins/open-parametric-eq/releases">all releases</a>.</p>
+
+        <div class="install">
+          <h3>Installing the plugins</h3>
+          <p>On Windows, the installer puts the plugins in the right folders for you. Otherwise,
+            unzip and copy the <code>.vst3</code> and <code>.clap</code> bundles into your plugin
+            folders, then rescan plugins in your DAW. On macOS, the Audio Unit
+            (<code>.component</code>) goes in <code>~/Library/Audio/Plug-Ins/Components</code>.</p>
+          <table>
+            <thead>
+              <tr><th>System</th><th>VST3</th><th>CLAP</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Windows</td><td><code>C:\Program Files\Common Files\VST3</code></td><td><code>C:\Program Files\Common Files\CLAP</code></td></tr>
+              <tr><td>macOS</td><td><code>~/Library/Audio/Plug-Ins/VST3</code></td><td><code>~/Library/Audio/Plug-Ins/CLAP</code></td></tr>
+              <tr><td>Linux</td><td><code>~/.vst3</code></td><td><code>~/.clap</code></td></tr>
+            </tbody>
+          </table>
+          <p>The macOS builds aren't signed, so macOS blocks them at first. After copying them,
+            clear the quarantine flag with <code>xattr -dr com.apple.quarantine</code> on each
+            bundle.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      Open Parametric EQ is free software under the
+      <a href="https://github.com/hamelatoire-plugins/open-parametric-eq/blob/main/COPYING">GPL-3.0-or-later</a>.
+      Source, issues and build instructions are on
+      <a href="https://github.com/hamelatoire-plugins/open-parametric-eq">GitHub</a>.
+      It's one of the free <a href="https://hamelatoire-plugins.github.io/">Hamelatoire audio plugins</a>.
+      VST is a trademark of Steinberg Media Technologies GmbH.
+    </div>
+  </footer>
+
+  <script src="download.js" defer></script>
+</body>
+</html>
