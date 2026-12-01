@@ -1,8 +1,9 @@
 use crate::display::{self, Smoother};
 use crate::eq::BANDS;
 use crate::filter::{design, response_db_at_w, warp};
+use crate::presets::{current, PRESETS};
 use crate::{
-    AnalyzerMode, BandParams, BandPlacement, BandSlope, BandType, DisplayRange, EqParams, Shared,
+    AnalyzerMode, BandParams, BandPlacement, BandSlope, BandType, EqParams, Shared,
     MAX_FREQ, MAX_GAIN, MIN_FREQ,
 };
 use egui::{
@@ -48,7 +49,7 @@ const STRIP_HEIGHT: f32 = 168.0;
 
 /// The window's size when it first opens.
 const WINDOW_SIZE: LogicalSize<f32> = LogicalSize::new(1040.0, 620.0);
-const MIN_SIZE: LogicalSize<f32> = LogicalSize::new(860.0, 520.0);
+const MIN_SIZE: LogicalSize<f32> = LogicalSize::new(940.0, 520.0);
 
 pub type Editor = EguiEditor<EqEditor>;
 
@@ -163,7 +164,7 @@ impl NiceEguiApp for EqEditor {
             .min_size(Vec2::new(MIN_SIZE.width, MIN_SIZE.height))
             .show(ui, |ui| {
                 egui::Frame::default().inner_margin(10.0).show(ui, |ui| {
-                    top_bar(ui, setter, params, state);
+                    top_bar(ui, gui, setter, params, state);
                     ui.add_space(8.0);
                     let full = ui.available_rect_before_wrap();
                     let graph_rect = Rect::from_min_max(
@@ -208,7 +209,7 @@ fn combo<E: Enum + PartialEq + Copy + 'static>(
         });
 }
 
-fn top_bar(ui: &mut egui::Ui, setter: &ParamSetter, params: &EqParams, state: &mut State) {
+fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &EqParams, state: &mut State) {
     ui.horizontal(|ui| {
         ui.label(
             RichText::new("OPEN PARAMETRIC EQ")
@@ -217,27 +218,24 @@ fn top_bar(ui: &mut egui::Ui, setter: &ParamSetter, params: &EqParams, state: &m
                 .color(Color32::from_gray(225)),
         );
         ui.add_space(16.0);
-        ui.label(RichText::new("Analyzer").color(LABEL));
-        let mode = params.analyzer.value();
-        for option in [AnalyzerMode::Off, AnalyzerMode::Post, AnalyzerMode::PrePost] {
-            if ui
-                .selectable_label(mode == option, AnalyzerMode::variants()[option.to_index()])
-                .clicked()
-            {
-                set(setter, &params.analyzer, option);
-            }
-        }
+        ui.label(RichText::new("Preset").color(LABEL));
+        let selected = current(params);
+        egui::ComboBox::from_id_salt("preset")
+            .width(140.0)
+            .selected_text(selected.map_or("Custom", |p| p.name))
+            .show_ui(ui, |ui| {
+                for preset in &PRESETS {
+                    let is = selected.is_some_and(|p| p.name == preset.name);
+                    if ui.selectable_label(is, preset.name).on_hover_text(preset.description).clicked() {
+                        preset.apply(params, gui);
+                    }
+                }
+            });
         ui.separator();
+        ui.label(RichText::new("Analyzer").color(LABEL));
+        combo(ui, setter, &params.analyzer, "analyzer", 95.0);
         ui.label(RichText::new("Range").color(LABEL));
-        let range = params.range.value();
-        for option in [DisplayRange::Db6, DisplayRange::Db12, DisplayRange::Db24] {
-            if ui
-                .selectable_label(range == option, DisplayRange::variants()[option.to_index()])
-                .clicked()
-            {
-                set(setter, &params.range, option);
-            }
-        }
+        combo(ui, setter, &params.range, "range", 70.0);
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let (meter, _) = ui.allocate_exact_size(Vec2::new(70.0, 22.0), Sense::hover());

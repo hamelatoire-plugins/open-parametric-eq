@@ -16,6 +16,11 @@ An eight-band parametric EQ plugin in the style of a stock DAW EQ, in VST3 and C
   (or anywhere, with a band selected) to change its Q, double-click it to switch it on or off,
   and double-click an empty spot to add a bell there. The selected band's own curve is filled
   in, and hovering a handle shows its settings.
+- **Eight factory presets** in the header: Clean Up, Vocal Presence, Kick Punch, Bass Clarity,
+  Acoustic Sparkle, Telephone, Master Air and Mono Lows, Wide Top. They're moderate starting
+  points (hover one for what it does and what to adjust), they're undoable like any knob move,
+  and they leave the output gain and the display settings alone. The menu reads "Custom" once
+  you change a band.
 - **Live analyzer** behind the curve: the spectrum after the EQ, and before it in grey, or off.
 - A graph range of ±6, ±12 or ±24 dB, an **output gain** of ±24 dB and an output peak readout.
 - Every change glides: automation, dragging and switching bands on and off don't zipper or click.

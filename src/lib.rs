@@ -7,6 +7,7 @@ pub mod display;
 mod editor;
 pub mod eq;
 pub mod filter;
+pub mod presets;
 pub mod spectrum;
 
 use eq::{Equalizer, Placement, BANDS};
