@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the macOS installer from the bundles in target/bundled, so run
 # `cargo xtask bundle-universal parametric_eq --release` and `./au/build.sh` first.
-# Writes target/installer/open-parametric-eq-<version>-macos.pkg (ADR 0012).
+# Writes target/installer/open-parametric-eq-<version>-macos.pkg (ADR 0013).
 #
 #   ./installer/macos/build.sh                   # the version in Cargo.toml
 #   ./installer/macos/build.sh --version 0.2.0   # stamp a version, as CI does
@@ -45,7 +45,7 @@ for tool in pkgbuild productbuild; do
     command -v "$tool" >/dev/null || { echo "$tool not found: the pkg can only be built on macOS." >&2; exit 1; }
 done
 
-# The same identifier every release, so macOS upgrades the receipt in place (ADR 0012).
+# The same identifier every release, so macOS upgrades the receipt in place (ADR 0013).
 # The bundle installer uses com.hamelatoire.bundle.<repo>.<format> for the same files.
 identifier() { echo "com.hamelatoire.$repo.$1"; }
 format_title() { case $1 in vst3) echo VST3 ;; clap) echo CLAP ;; au) echo 'Audio Unit' ;; esac; }

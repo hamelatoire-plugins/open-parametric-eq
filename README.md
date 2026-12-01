@@ -4,7 +4,18 @@ An eight-band parametric EQ plugin in the style of a stock DAW EQ, in VST3 and C
 (plus Audio Unit on macOS), written in Rust with
 [nice-plug](https://codeberg.org/RustAudio/nice-plug) and egui.
 
-<img src="docs/screenshots/plugin-eq.png" alt="The EQ with a low cut, shelves, a broad boost and a narrow cut, over the live spectrum before and after it" width="780">
+<img src="docs/screenshots/plugin-eq.png" alt="Open Parametric EQ's simple view with the Vocal Presence preset: a low cut, a low-mid dip and a presence and air lift on the curve, and under it each band's number, type, frequency, gain and Q" width="780">
+
+- **Simple and advanced views.** The simple view (the default) has the curve and, for each
+  band, its on/off, type, frequency, gain and Q. ADVANCED adds each band's slope and stereo
+  placement, and the analyzer and graph range settings. Both have the preset menu and the output.
+  The view only changes what's drawn: hidden controls keep working, and when one of them is
+  shaping the sound the simple view names it in orange on the curve. Click that line to open
+  the advanced view. The view is saved with the session
+  ([ADR 0012](docs/adr/0012-simple-and-advanced-views.md)).
+
+<img src="docs/screenshots/advanced.png" alt="The advanced view with the Mono Lows, Wide Top preset: each band also has its stereo placement, with bands 1 and 7 on the side, and its slope, and a second header row has the analyzer and graph range" width="780">
+
 
 - **Eight bands**, each with its own on/off, type, frequency (20 Hz to 20 kHz), gain (±24 dB)
   and Q (0.1 to 18).
@@ -127,7 +138,7 @@ sudo pkgutil --forget com.hamelatoire.open-parametric-eq.vst3   # and .clap, .au
 
 To build the package yourself on a Mac, bundle the plugin and the Audio Unit as above, then run
 `./installer/macos/build.sh`. It writes the package to `target/installer/`. See
-[ADR 0012](docs/adr/0012-macos-installer-with-pkgbuild.md).
+[ADR 0013](docs/adr/0013-macos-installer-with-pkgbuild.md).
 
 ## Tests
 
@@ -141,7 +152,8 @@ response against the analytic magnitude of the analog prototype at the bilinear-
 formula (within 0.02 dB). They also check the landmarks (a shelf is at half its gain at its
 frequency, a Butterworth cut is 3 dB down and falls 6 dB/oct per order), that bands add up in
 series, that each stereo placement shapes only its part of the signal, that a sudden jump in a
-band's settings glides instead of clicking, and that disabled bands pass audio bit for bit.
+band's settings glides instead of clicking, and that disabled bands pass audio bit for bit. The
+simple view's warning about hidden settings and the saved view have tests of their own.
 
 ## Releases
 

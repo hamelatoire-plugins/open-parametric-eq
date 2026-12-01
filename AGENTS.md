@@ -16,7 +16,7 @@ Check changes to the editor in a host or the standalone, since the tests only co
 
 - `src/filter.rs`: the TPT state-variable section and the design of every band type (ADR 0003, 0004). `response_db` is the exact digital response; the editor draws it and the tests compare it with the textbook formulas and with measured audio.
 - `src/eq.rs`: eight bands in series, stereo placement (ADR 0005) and the per-sample coefficient glide.
-- `src/lib.rs`: parameters and the audio path. `src/editor.rs`: the graph, handles and band strip.
+- `src/lib.rs`: parameters and the audio path. `src/editor.rs`: the graph, handles and band strip, in a simple and an advanced view (ADR 0012).
 - `src/presets.rs`: the factory presets and the header's preset menu logic (ADR 0011). Presets name parameters by ID, so the tests there catch a renamed or out-of-range one.
 - `src/spectrum.rs`, `src/display.rs`: taken from Open Spectrum Analyzer (ADR 0006).
 
@@ -24,7 +24,7 @@ Check changes to the editor in a host or the standalone, since the tests only co
 
 - **Real-time safe `process`:** allocate every buffer in `activate()`, and only ever `try_lock` the shared spectrum there. `assert_process_allocs` fails debug builds that allocate in `process`, so test with a debug build after touching that path.
 - **Smooth changes:** never write coefficients straight into a running band; go through `Equalizer::set_band`, which glides them (ADR 0003). The `a_sudden_change_glides_instead_of_clicking` test guards this.
-- **Saved identities are permanent:** hosts save the parameter `#[id]`s (each band's get `_1` … `_8` appended), the `BandType`, `BandSlope`, `BandPlacement`, `AnalyzerMode` and `DisplayRange` variant `#[id]`s, `CLAP_ID`, `VST3_CLASS_ID`, the AU's manufacturer and subtype codes in `au/CMakeLists.txt` (ADR 0010), the installer's `AppId` (ADR 0009) and the macOS package identifiers (ADR 0012). Renaming one breaks every saved session or install, so add new ones beside the old ones.
+- **Saved identities are permanent:** hosts save the parameter `#[id]`s (each band's get `_1` … `_8` appended), the `BandType`, `BandSlope`, `BandPlacement`, `AnalyzerMode` and `DisplayRange` variant `#[id]`s, the `advanced_view` persist key (ADR 0012), `CLAP_ID`, `VST3_CLASS_ID`, the AU's manufacturer and subtype codes in `au/CMakeLists.txt` (ADR 0010), the installer's `AppId` (ADR 0009) and the macOS package identifiers (ADR 0013). Renaming one breaks every saved session or install, so add new ones beside the old ones.
 - **GPL-3.0-or-later:** the project's licence (ADR 0002). A new dependency needs a GPL-compatible licence.
 
 ## Pull requests

@@ -165,7 +165,7 @@ jobs:
           path: target/bundled/
           if-no-files-found: error
 
-      # The macOS installer (ADR 0012): one package with a choice for each format.
+      # The macOS installer (ADR 0013): one package with a choice for each format.
       - name: Build the macOS installer
         if: needs.version.outputs.build == 'true' && runner.os == 'macOS'
         env:
