@@ -26,6 +26,8 @@ const LABEL: Color32 = Color32::from_rgb(130, 142, 158);
 const ACCENT: Color32 = Color32::from_rgb(72, 176, 235);
 const CURVE: Color32 = Color32::from_rgb(255, 214, 120);
 const PRE: Color32 = Color32::from_rgb(110, 120, 135);
+/// The simple view's warning about hidden settings.
+const WARNING: Color32 = Color32::from_rgb(240, 130, 70);
 
 /// One colour per band.
 const BAND_COLORS: [Color32; BANDS] = [
@@ -45,7 +47,10 @@ const SPECTRUM_FLOOR_DB: f32 = -96.0;
 const SPECTRUM_SLOPE: f32 = 4.5;
 const SPECTRUM_SMOOTHING: f32 = 1.0 / 6.0;
 const NODE_RADIUS: f32 = 9.0;
+/// The band strip's height in each view. The simple view's strip has three fewer rows, so
+/// the graph gets the height it gives up.
 const STRIP_HEIGHT: f32 = 168.0;
+const SIMPLE_STRIP_HEIGHT: f32 = 116.0;
 
 /// The window's size when it first opens.
 const WINDOW_SIZE: LogicalSize<f32> = LogicalSize::new(1040.0, 620.0);
@@ -152,6 +157,8 @@ impl NiceEguiApp for EqEditor {
         };
         let setter = &gui.param_setter();
         let (params, shared, state) = (&*self.params, &*self.shared, &mut self.state);
+        let advanced = params.advanced_view.load(Ordering::Relaxed);
+        let strip_height = if advanced { STRIP_HEIGHT } else { SIMPLE_STRIP_HEIGHT };
 
         // The analyzer moves all the time, so draw every frame.
         ui.ctx().request_repaint();
@@ -169,12 +176,15 @@ impl NiceEguiApp for EqEditor {
                     let full = ui.available_rect_before_wrap();
                     let graph_rect = Rect::from_min_max(
                         full.min,
-                        Pos2::new(full.right(), full.bottom() - STRIP_HEIGHT - 8.0),
+                        Pos2::new(full.right(), full.bottom() - strip_height - 8.0),
                     );
                     let strip_rect =
                         Rect::from_min_max(Pos2::new(full.left(), graph_rect.bottom() + 8.0), full.max);
                     graph(ui, graph_rect, setter, params, shared, state);
-                    band_strip(ui, strip_rect, setter, params, state);
+                    band_strip(ui, strip_rect, setter, params, state, advanced);
+                    if !advanced {
+                        hidden_warning(ui, plot_area(graph_rect), params);
+                    }
                     ui.allocate_rect(full, Sense::hover());
                 });
             });
@@ -210,6 +220,7 @@ fn combo<E: Enum + PartialEq + Copy + 'static>(
 }
 
 fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &EqParams, state: &mut State) {
+    let advanced = params.advanced_view.load(Ordering::Relaxed);
     ui.horizontal(|ui| {
         ui.label(
             RichText::new("OPEN PARAMETRIC EQ")
@@ -217,7 +228,16 @@ fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &E
                 .strong()
                 .color(Color32::from_gray(225)),
         );
-        ui.add_space(16.0);
+        ui.add_space(12.0);
+        for (text, value, hover) in [
+            ("SIMPLE", false, "The curve, each band's type, frequency, gain and Q, and the output. The hidden controls keep working as set"),
+            ("ADVANCED", true, "Every control: also each band's slope and stereo placement, and the analyzer and graph range"),
+        ] {
+            if ui.add_sized([74.0, 22.0], egui::Button::selectable(advanced == value, text)).on_hover_text(hover).clicked() {
+                params.advanced_view.store(value, Ordering::Relaxed);
+            }
+        }
+        ui.add_space(12.0);
         ui.label(RichText::new("Preset").color(LABEL));
         let selected = current(params);
         egui::ComboBox::from_id_salt("preset")
@@ -230,13 +250,9 @@ fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &E
                         preset.apply(params, gui);
                     }
                 }
-            });
-        ui.separator();
-        ui.label(RichText::new("Analyzer").color(LABEL));
-        combo(ui, setter, &params.analyzer, "analyzer", 95.0);
-        ui.label(RichText::new("Range").color(LABEL));
-        combo(ui, setter, &params.range, "range", 70.0);
-
+            })
+            .response
+            .on_hover_text(selected.map_or("Your own settings. Pick a preset to start from", |p| p.description));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let (meter, _) = ui.allocate_exact_size(Vec2::new(70.0, 22.0), Sense::hover());
             let text = if state.output_db <= -79.9 {
@@ -251,6 +267,39 @@ fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &E
             drag_field(ui, setter, &params.output, "Output", field, ACCENT);
         });
     });
+    // The display settings only change what's drawn, so they wait in the advanced view, on a
+    // row of their own: the header has no room left for them.
+    if advanced {
+        ui.add_space(6.0);
+        ui.horizontal(|ui| {
+            ui.label(RichText::new("Analyzer").color(LABEL));
+            combo(ui, setter, &params.analyzer, "analyzer", 95.0);
+            ui.add_space(12.0);
+            ui.label(RichText::new("Range").color(LABEL));
+            combo(ui, setter, &params.range, "range", 70.0);
+        });
+    }
+}
+
+/// In the simple view, names the hidden controls that are shaping the sound, in the graph's
+/// top-left corner. Clicking it opens the advanced view.
+fn hidden_warning(ui: &mut egui::Ui, plot: Rect, params: &EqParams) {
+    let hidden = params.hidden_changes();
+    if hidden.is_empty() {
+        return;
+    }
+    let area = Rect::from_min_size(plot.min + Vec2::new(8.0, 6.0), Vec2::new(plot.width() - 220.0, 18.0));
+    let mut child = ui.new_child(UiBuilder::new().max_rect(area));
+    let ui = &mut child;
+    let text = format!("Also set in Advanced: {}", hidden.join(", "));
+    let label = egui::Label::new(RichText::new(text).size(11.0).color(WARNING)).truncate().sense(Sense::click());
+    if ui
+        .add(label)
+        .on_hover_text("These controls are hidden here but still shape the sound. Click to show them")
+        .clicked()
+    {
+        params.advanced_view.store(true, Ordering::Relaxed);
+    }
 }
 
 /// A value you drag up or right to raise (hold Shift for fine steps) and double-click to
@@ -653,7 +702,10 @@ fn graph(
     }
 }
 
-fn band_strip(ui: &mut egui::Ui, rect: Rect, setter: &ParamSetter, params: &EqParams, state: &mut State) {
+/// One column per band. The simple view has the number and type on the first row, then
+/// frequency, gain and Q. The advanced view puts the placement beside the number and gives
+/// the type and slope a row each.
+fn band_strip(ui: &mut egui::Ui, rect: Rect, setter: &ParamSetter, params: &EqParams, state: &mut State, advanced: bool) {
     ui.painter().rect_filled(rect, 6.0, PANEL);
     let cell = rect.width() / BANDS as f32;
     for (i, band) in params.bands.iter().enumerate() {
@@ -689,12 +741,21 @@ fn band_strip(ui: &mut egui::Ui, rect: Rect, setter: &ParamSetter, params: &EqPa
             if on { Color32::from_gray(15) } else { color },
         );
 
-        // The number and placement share the first row, the type and slope get a row each.
         let combo_width = column.width() - 34.0;
-        ui.scope_builder(
-            UiBuilder::new().max_rect(Rect::from_min_size(head.min + Vec2::new(34.0, 0.0), Vec2::new(combo_width, row))),
-            |ui| combo(ui, setter, &band.placement, ("place", i), combo_width - 8.0),
-        );
+        let beside = Rect::from_min_size(head.min + Vec2::new(34.0, 0.0), Vec2::new(combo_width, row));
+        let tint = if on { color } else { Color32::from_gray(90) };
+        if !advanced {
+            ui.scope_builder(UiBuilder::new().max_rect(beside), |ui| {
+                combo(ui, setter, &band.kind, ("type", i), combo_width - 8.0);
+            });
+            values(ui, setter, band, tint, [at(1), at(2), at(3)]);
+            continue;
+        }
+
+        // The number and placement share the first row, the type and slope get a row each.
+        ui.scope_builder(UiBuilder::new().max_rect(beside), |ui| {
+            combo(ui, setter, &band.placement, ("place", i), combo_width - 8.0);
+        });
         ui.scope_builder(UiBuilder::new().max_rect(at(1)), |ui| {
             combo(ui, setter, &band.kind, ("type", i), column.width() - 8.0);
         });
@@ -710,13 +771,17 @@ fn band_strip(ui: &mut egui::Ui, rect: Rect, setter: &ParamSetter, params: &EqPa
                 });
             }
         });
-        let tint = if on { color } else { Color32::from_gray(90) };
-        drag_field(ui, setter, &band.freq, "Freq", at(3), tint);
-        if band.kind.value().filter().has_gain() {
-            drag_field(ui, setter, &band.gain, "Gain", at(4), tint);
-        } else {
-            ui.painter().rect_filled(at(4), 4.0, Color32::from_gray(30));
-        }
-        drag_field(ui, setter, &band.q, "Q", at(5), tint);
+        values(ui, setter, band, tint, [at(3), at(4), at(5)]);
     }
+}
+
+/// A band's frequency, gain (blank for types without one) and Q.
+fn values(ui: &mut egui::Ui, setter: &ParamSetter, band: &BandParams, tint: Color32, rows: [Rect; 3]) {
+    drag_field(ui, setter, &band.freq, "Freq", rows[0], tint);
+    if band.kind.value().filter().has_gain() {
+        drag_field(ui, setter, &band.gain, "Gain", rows[1], tint);
+    } else {
+        ui.painter().rect_filled(rows[1], 4.0, Color32::from_gray(30));
+    }
+    drag_field(ui, setter, &band.q, "Q", rows[2], tint);
 }

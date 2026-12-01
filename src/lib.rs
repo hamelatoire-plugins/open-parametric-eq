@@ -1,6 +1,6 @@
 use nice_plug::prelude::*;
 use nice_plug_egui::EguiEditorState;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 pub mod display;
@@ -310,6 +310,11 @@ pub struct EqParams {
     /// How many dB the graph spans above and below 0.
     #[id = "range"]
     pub range: EnumParam<DisplayRange>,
+
+    /// Whether the editor shows the advanced view (ADR 0012). Saved with the session, but
+    /// not a parameter, so hosts don't offer it for automation.
+    #[persist = "advanced_view"]
+    pub advanced_view: Arc<AtomicBool>,
 }
 
 impl Default for EqParams {
@@ -326,7 +331,33 @@ impl Default for EqParams {
             .with_unit(" dB"),
             analyzer: EnumParam::new("Analyzer", AnalyzerMode::PrePost).non_automatable(),
             range: EnumParam::new("Display Range", DisplayRange::Db12).non_automatable(),
+            advanced_view: Arc::new(AtomicBool::new(false)),
         }
+    }
+}
+
+impl EqParams {
+    /// The controls only the advanced view shows that are away from their defaults and
+    /// shaping the sound, so the simple view can say so. A band's slope only counts while
+    /// the band is on and its type has a slope, and its placement only while it's on. The
+    /// analyzer and the graph range don't change the sound, so they never count. Each control
+    /// comes once, with the bands it's changed on: "Placement (bands 1, 7)".
+    pub fn hidden_changes(&self) -> Vec<String> {
+        fn changed<P: Param>(param: &P) -> bool {
+            param.unmodulated_normalized_value() != param.default_normalized_value()
+        }
+        let on = || self.bands.iter().enumerate().filter(|(_, band)| band.enabled.value());
+        let slope = on().filter(|(_, b)| b.kind.value().filter().has_slope() && changed(&b.slope));
+        let placement = on().filter(|(_, b)| changed(&b.placement));
+        [("Slope", slope.map(|(i, _)| i + 1).collect::<Vec<_>>()), ("Placement", placement.map(|(i, _)| i + 1).collect())]
+            .into_iter()
+            .filter(|(_, bands)| !bands.is_empty())
+            .map(|(name, bands)| {
+                let list: Vec<String> = bands.iter().map(usize::to_string).collect();
+                let plural = if bands.len() > 1 { "s" } else { "" };
+                format!("{name} (band{plural} {})", list.join(", "))
+            })
+            .collect()
     }
 }
 
@@ -550,6 +581,45 @@ mod tests {
         assert_eq!(parse_hz(" 1.2 kHz"), Some(1200.0));
         assert_eq!(parse_hz("80 Hz"), Some(80.0));
         assert_eq!(format_hz(1500.0), "1.50 kHz");
+    }
+
+    /// Sets a parameter the way a host does.
+    fn set_plain<P: Param>(param: &P, value: P::Plain) {
+        // SAFETY: the parameter outlives the call, and nothing else reads it meanwhile.
+        unsafe { param.as_ptr()._internal_set_normalized_value(param.preview_normalized(value)) };
+    }
+
+    #[test]
+    fn simple_view_flags_hidden_controls_that_shape_the_sound() {
+        let params = EqParams::default();
+        assert!(params.hidden_changes().is_empty());
+        // Band 1 is off by default, so its slope and placement do nothing yet.
+        set_plain(&params.bands[0].slope, BandSlope::Db24);
+        set_plain(&params.bands[0].placement, BandPlacement::Side);
+        assert!(params.hidden_changes().is_empty());
+        set_plain(&params.bands[0].enabled, true);
+        // A bell has no slope, so only band 3's placement counts.
+        set_plain(&params.bands[2].slope, BandSlope::Db48);
+        set_plain(&params.bands[2].placement, BandPlacement::Mid);
+        assert_eq!(params.hidden_changes(), ["Slope (band 1)", "Placement (bands 1, 3)"]);
+        // Controls the simple view shows don't count, nor do the display settings.
+        set_plain(&params.bands[3].gain, 6.0);
+        set_plain(&params.bands[3].kind, BandType::Notch);
+        set_plain(&params.output, -3.0);
+        set_plain(&params.analyzer, AnalyzerMode::Off);
+        set_plain(&params.range, DisplayRange::Db24);
+        assert_eq!(params.hidden_changes().len(), 2);
+    }
+
+    #[test]
+    fn the_view_is_saved_with_the_session() {
+        let params = EqParams::default();
+        params.advanced_view.store(true, Ordering::Relaxed);
+        let saved = params.serialize_fields();
+        let loaded = EqParams::default();
+        assert!(!loaded.advanced_view.load(Ordering::Relaxed));
+        loaded.deserialize_fields(&saved);
+        assert!(loaded.advanced_view.load(Ordering::Relaxed));
     }
 
     #[test]
