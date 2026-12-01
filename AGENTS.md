@@ -17,6 +17,7 @@ Check changes to the editor in a host or the standalone, since the tests only co
 - `src/filter.rs`: the TPT state-variable section and the design of every band type (ADR 0003, 0004). `response_db` is the exact digital response; the editor draws it and the tests compare it with the textbook formulas and with measured audio.
 - `src/eq.rs`: eight bands in series, stereo placement (ADR 0005) and the per-sample coefficient glide.
 - `src/lib.rs`: parameters and the audio path. `src/editor.rs`: the graph, handles and band strip.
+- `src/presets.rs`: the factory presets and the header's preset menu logic (ADR 0011). Presets name parameters by ID, so the tests there catch a renamed or out-of-range one.
 - `src/spectrum.rs`, `src/display.rs`: taken from Open Spectrum Analyzer (ADR 0006).
 
 ## Rules the code depends on
