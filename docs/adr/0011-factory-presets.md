@@ -19,4 +19,5 @@ A parametric EQ starts flat, and a blank eight-band curve gives a newcomer nothi
 
 - Presets name parameters by their saved IDs, so a renamed ID breaks a preset as well as saved sessions. The tests check that every preset names real parameters with values in range, that each preset is recognised after it's applied, and that none of them produces anything but finite audio.
 - A new global parameter that a preset shouldn't reset goes in `KEPT`.
+- The menu also lists the user's own presets, saved as files (ADR 0014).
 - To fit the menu in the header, the analyzer and range settings became dropdowns instead of rows of buttons, and the window's minimum width went from 860 to 940.

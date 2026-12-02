@@ -1,7 +1,7 @@
 use nice_plug::prelude::*;
 use nice_plug_egui::EguiEditorState;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 
 pub mod display;
 mod editor;
@@ -9,6 +9,7 @@ pub mod eq;
 pub mod filter;
 pub mod presets;
 pub mod spectrum;
+pub mod user_presets;
 
 use eq::{Equalizer, Placement, BANDS};
 use filter::{BandSettings, FilterType, Slope};
@@ -315,6 +316,11 @@ pub struct EqParams {
     /// not a parameter, so hosts don't offer it for automation.
     #[persist = "advanced_view"]
     pub advanced_view: Arc<AtomicBool>,
+
+    /// The user preset last loaded or saved, so the menu still shows it after the editor or
+    /// the project is reopened (ADR 0016).
+    #[persist = "user-preset"]
+    pub user_preset: Arc<RwLock<String>>,
 }
 
 impl Default for EqParams {
@@ -332,6 +338,7 @@ impl Default for EqParams {
             analyzer: EnumParam::new("Analyzer", AnalyzerMode::PrePost).non_automatable(),
             range: EnumParam::new("Display Range", DisplayRange::Db12).non_automatable(),
             advanced_view: Arc::new(AtomicBool::new(false)),
+            user_preset: Arc::new(RwLock::new(String::new())),
         }
     }
 }
