@@ -1,9 +1,10 @@
 use crate::display::{self, Smoother};
 use crate::eq::BANDS;
 use crate::filter::{design, response_db_at_w, warp};
-use crate::presets::{current, PRESETS};
+use crate::presets::{current, KEPT, PRESETS};
+use crate::user_presets::{Factory, PresetMenu};
 use crate::{
-    AnalyzerMode, BandParams, BandPlacement, BandSlope, BandType, EqParams, Shared,
+    AnalyzerMode, BandParams, BandPlacement, BandSlope, BandType, EqParams, EqPlugin, Shared,
     MAX_FREQ, MAX_GAIN, MIN_FREQ,
 };
 use egui::{
@@ -73,6 +74,7 @@ pub fn create(
         EguiNiceSettings::new()
             .with_resize_hint(ResizeHint::resizable().with_min_logical_size(MIN_SIZE)),
         EqEditor {
+            presets: PresetMenu::new(EqPlugin::NAME, EqPlugin::CLAP_ID, &KEPT, params.user_preset.clone()),
             params,
             shared,
             gui: None,
@@ -128,6 +130,8 @@ pub struct EqEditor {
     /// Only set while the window is open.
     gui: Option<GuiContext>,
     state: State,
+    /// The preset menu, with the user presets (ADR 0016).
+    presets: PresetMenu,
 }
 
 impl NiceEguiApp for EqEditor {
@@ -143,6 +147,7 @@ impl NiceEguiApp for EqEditor {
         style.visuals.selection.bg_fill = ACCENT.gamma_multiply(0.6);
         ctx.set_global_style(style);
         self.gui = Some(gui);
+        self.presets.refresh();
         Ok(())
     }
 
@@ -156,7 +161,7 @@ impl NiceEguiApp for EqEditor {
             return;
         };
         let setter = &gui.param_setter();
-        let (params, shared, state) = (&*self.params, &*self.shared, &mut self.state);
+        let (params, shared, state, presets) = (&*self.params, &*self.shared, &mut self.state, &mut self.presets);
         let advanced = params.advanced_view.load(Ordering::Relaxed);
         let strip_height = if advanced { STRIP_HEIGHT } else { SIMPLE_STRIP_HEIGHT };
 
@@ -171,7 +176,7 @@ impl NiceEguiApp for EqEditor {
             .min_size(Vec2::new(MIN_SIZE.width, MIN_SIZE.height))
             .show(ui, |ui| {
                 egui::Frame::default().inner_margin(10.0).show(ui, |ui| {
-                    top_bar(ui, gui, setter, params, state);
+                    top_bar(ui, gui, setter, params, state, presets);
                     ui.add_space(8.0);
                     let full = ui.available_rect_before_wrap();
                     let graph_rect = Rect::from_min_max(
@@ -219,7 +224,14 @@ fn combo<E: Enum + PartialEq + Copy + 'static>(
         });
 }
 
-fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &EqParams, state: &mut State) {
+fn top_bar(
+    ui: &mut egui::Ui,
+    gui: &GuiContext,
+    setter: &ParamSetter,
+    params: &EqParams,
+    state: &mut State,
+    presets: &mut PresetMenu,
+) {
     let advanced = params.advanced_view.load(Ordering::Relaxed);
     ui.horizontal(|ui| {
         ui.label(
@@ -240,19 +252,11 @@ fn top_bar(ui: &mut egui::Ui, gui: &GuiContext, setter: &ParamSetter, params: &E
         ui.add_space(12.0);
         ui.label(RichText::new("Preset").color(LABEL));
         let selected = current(params);
-        egui::ComboBox::from_id_salt("preset")
-            .width(140.0)
-            .selected_text(selected.map_or("Custom", |p| p.name))
-            .show_ui(ui, |ui| {
-                for preset in &PRESETS {
-                    let is = selected.is_some_and(|p| p.name == preset.name);
-                    if ui.selectable_label(is, preset.name).on_hover_text(preset.description).clicked() {
-                        preset.apply(params, gui);
-                    }
-                }
-            })
-            .response
-            .on_hover_text(selected.map_or("Your own settings. Pick a preset to start from", |p| p.description));
+        let factory: Vec<Factory> = PRESETS.iter().map(|p| Factory { name: p.name, description: p.description }).collect();
+        let selected_index = selected.and_then(|c| PRESETS.iter().position(|p| p.name == c.name));
+        if let Some(preset) = presets.ui(ui, params, gui, &factory, selected_index).and_then(|i| PRESETS.get(i)) {
+            preset.apply(params, gui);
+        }
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let (meter, _) = ui.allocate_exact_size(Vec2::new(70.0, 22.0), Sense::hover());
             let text = if state.output_db <= -79.9 {
