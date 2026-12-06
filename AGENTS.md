@@ -20,12 +20,13 @@ Check changes to the editor in a host or the standalone, since the tests only co
 - `src/presets.rs`: the factory presets (ADR 0011). Presets name parameters by ID, so the tests there catch a renamed or out-of-range one.
 - `src/user_presets.rs`: user presets as JSON files, and the preset menu that shows them with the factory presets (ADR 0014). Copied unchanged from Open Lo-fi; a fix there goes into every plugin.
 - `src/spectrum.rs`, `src/display.rs`: taken from Open Spectrum Analyzer (ADR 0006).
+- `installer/`: the Windows wizard (`windows/`, ADR 0009), the macOS package (`macos/`, ADR 0013) and the Linux packages (`linux/build.sh`: .deb, .rpm and Arch, system-wide, ADR 0015).
 
 ## Rules the code depends on
 
 - **Real-time safe `process`:** allocate every buffer in `activate()`, and only ever `try_lock` the shared spectrum there. `assert_process_allocs` fails debug builds that allocate in `process`, so test with a debug build after touching that path.
 - **Smooth changes:** never write coefficients straight into a running band; go through `Equalizer::set_band`, which glides them (ADR 0003). The `a_sudden_change_glides_instead_of_clicking` test guards this.
-- **Saved identities are permanent:** hosts save the parameter `#[id]`s (each band's get `_1` … `_8` appended), the `BandType`, `BandSlope`, `BandPlacement`, `AnalyzerMode` and `DisplayRange` variant `#[id]`s, the `advanced_view` persist key (ADR 0012), the `user-preset` persist key (ADR 0014), `CLAP_ID`, `VST3_CLASS_ID`, the AU's manufacturer and subtype codes in `au/CMakeLists.txt` (ADR 0010), the installer's `AppId` (ADR 0009) and the macOS package identifiers (ADR 0013). Renaming one breaks every saved session or install, so add new ones beside the old ones.
+- **Saved identities are permanent:** hosts save the parameter `#[id]`s (each band's get `_1` … `_8` appended), the `BandType`, `BandSlope`, `BandPlacement`, `AnalyzerMode` and `DisplayRange` variant `#[id]`s, the `advanced_view` persist key (ADR 0012), the `user-preset` persist key (ADR 0014), `CLAP_ID`, `VST3_CLASS_ID`, the AU's manufacturer and subtype codes in `au/CMakeLists.txt` (ADR 0010), the installer's `AppId` (ADR 0009) and the macOS package identifiers (ADR 0013) and the Linux package names (ADR 0015). Renaming one breaks every saved session or install, so add new ones beside the old ones.
 - **GPL-3.0-or-later:** the project's licence (ADR 0002). A new dependency needs a GPL-compatible licence.
 
 ## Pull requests
